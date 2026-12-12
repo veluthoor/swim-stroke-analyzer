@@ -1,9 +1,10 @@
-# ── Build stage ────────────────────────────────────────────────────────────
 FROM python:3.10-slim AS builder
 
 WORKDIR /app
 
-# Install build dependencies
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     && rm -rf /var/lib/apt/lists/*
@@ -12,43 +13,29 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 
-# ── Runtime stage ───────────────────────────────────────────────────────────
-FROM python:3.10-slim
+FROM python:3.10-slim AS runtime
 
 WORKDIR /app
 
-# System libraries required by OpenCV / MediaPipe + ffmpeg for re-encoding
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=7860
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    # OpenCV / MediaPipe native deps
     libglib2.0-0 \
     libsm6 \
     libxext6 \
     libxrender1 \
     libgomp1 \
     libgl1 \
-    # ffmpeg for H.264 re-encoding (browser compatibility)
     ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy Python packages from builder
 COPY --from=builder /install /usr/local
-
-# Copy application source
 COPY . .
 
-# Create upload/result directories
-RUN mkdir -p backend/uploads backend/results
+RUN mkdir -p /app/backend/uploads /app/backend/results
 
-# HF Spaces injects PORT=7860; Render/Railway override via $PORT env var
 EXPOSE 7860
 
-# Single gunicorn worker to avoid OOM on resource-constrained free tiers.
-# Use threads for lightweight request concurrency (video jobs run in a ThreadPoolExecutor).
-CMD ["sh", "-c", \
-     "gunicorn \
-       --bind 0.0.0.0:${PORT:-7860} \
-       --timeout 600 \
-       --workers 1 \
-       --threads 4 \
-       --worker-class gthread \
-       backend.app:app"]
+CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-7860} --timeout 600 --workers 1 --threads 4 --worker-class gthread backend.app:app"]

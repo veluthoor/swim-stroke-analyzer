@@ -1,0 +1,31 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: swim-stroke-backend
+    restart: unless-stopped
+    environment:
+      PORT: "7860"
+      FRONTEND_URL: "http://localhost:3000"
+      FLASK_ENV: "production"
+    ports:
+      - "7860:7860"
+    volumes:
+      - ./backend/uploads:/app/backend/uploads
+      - ./backend/results:/app/backend/results
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        REACT_APP_API_URL: "http://localhost:7860/api"
+    container_name: swim-stroke-frontend
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend

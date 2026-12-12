@@ -129,6 +129,34 @@ http://localhost:3000
 
 ---
 
+### Run with Docker Compose ###
+
+---
+
+**1. Clone this repo:**
+
+```
+git clone https://github.com/veluthoor/swim-stroke-analyzer.git
+cd swim-stroke-analyzer
+```
+
+**2. Build and start both services (backend on :7860 and frontend on :3000):**
+
+```
+docker compose up -d --build
+```
+
+**3. Open your browser:**
+```
+Frontend: http://localhost:3000
+
+Backend API: http://localhost:7860
+```
+
+  If you access the app from another host or domain, update REACT_APP_API_URL (in docker-compose.yml build args)
+  and FRONTEND_URL before running docker compose up -d --build.
+
+---
 ## How to Use It
 
 1. **Film yourself swimming** (side view, 15-60 seconds)
